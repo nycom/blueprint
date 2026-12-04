@@ -1,0 +1,38 @@
+{
+  "acceptance": "/repos/server/.plans/2026-12-05-profile-field/cases.md",
+  "decisionLog": "/repos/server/.plans/2026-12-05-profile-field/decisions.md",
+  "repos": [
+    {
+      "repo": "/repos/server",
+      "regen": "npm run gen:types"
+    }
+  ],
+  "workstreams": [
+    {
+      "id": "srv-field",
+      "repo": "/repos/server",
+      "featureBranch": "feat/profile-field",
+      "branch": "feat/profile-field--srv-field",
+      "model": "sonnet",
+      "files": [
+        "src/api/profile/",
+        "test/api/profile/"
+      ],
+      "gate": "npm run lint && npm test",
+      "brief": "# Brief: srv-field | displayName in the profile API\nGoal: getProfile returns displayName, and a profile update stores it.\nFiles you own: src/api/profile/, test/api/profile/. Everything else is off-limits.\nGlobal constraints: displayName is a string of at most 64 characters, empty when unset.\nInterfaces: Produces getProfile(id: string) -> {id, name, email, displayName}\nContracts: Contract C1 (decisions.md) · sibling web-field expects displayName on getProfile · merges first: srv-field\nPre-existing tests or snapshots you may change: none\nDone when:\n- Run: `npm test` Expected: `all tests pass`\nDesign handoff: no UI\nConventions you cannot see: none\n"
+    },
+    {
+      "id": "web-field",
+      "repo": "/repos/web",
+      "featureBranch": "feat/profile-field",
+      "branch": "feat/profile-field--web-field",
+      "model": "sonnet",
+      "files": [
+        "src/profile/"
+      ],
+      "gate": "npm run lint && npm test && npx playwright test",
+      "humanCheck": "open /profile with the profile API stopped; the error text and the Try again button show",
+      "brief": "# Brief: web-field | displayName on the profile page\nGoal: the profile form edits displayName and the profile page shows it.\nFiles you own: src/profile/. Everything else is off-limits.\nGlobal constraints: displayName is a string of at most 64 characters, empty when unset.\nInterfaces: Consumes getProfile(id: string) -> {id, name, email, displayName}\nContracts: Contract C1 (decisions.md) · sibling srv-field produces displayName · merges first: srv-field\nPre-existing tests or snapshots you may change: none\nDone when:\n- Run: `npx playwright test profile` Expected: `all tests pass`\nDesign handoff: Surface profile: ideal \"Display name: Blue Fox\"; empty \"Display name: not set yet\"; loading a grey bar on the name row; error \"Could not load your profile\", recover with Try again. Binding profile.displayName <- F-001 | Contract C1. The written spec wins on conflict.\nConventions you cannot see: none\n"
+    }
+  ]
+}
