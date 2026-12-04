@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
 import {
-  mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync, symlinkSync, chmodSync,
+  mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync, symlinkSync, chmodSync, lstatSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
@@ -177,6 +177,20 @@ test('relative, ~/ and absolute values', (t) => {
   exclude(r, '.plans/');
   res = run(home, ['home', r]);
   assert.equal(res.out, `home: ${join(r, '.plans')} (from AGENTS.md)\n`);
+});
+
+test('a stated ~/ value with a trailing slash prints no slash and matches --set of the same directory', (t) => {
+  const { base, home } = sandbox(t);
+  repo(home, home);
+  const r = repo(home, join(base, 'server'), { 'AGENTS.md': 'Plans: ~/plans/server/\n' });
+  let res = run(home, ['home', r]);
+  assert.equal(res.code, 1);
+  assert.match(res.out, new RegExp(`^home: refused, plan home ${join(home, 'plans', 'server')} is inside `, 'm'));
+  res = run(home, ['home', r, '--set', '~/plans/server', '--exclude']);
+  assert.equal(res.code, 0, res.out + res.err);
+  res = run(home, ['home', r]);
+  assert.equal(res.code, 0, res.err);
+  assert.equal(res.out, `home: ${join(home, 'plans', 'server')} (from AGENTS.md)\n`);
 });
 
 test('a ../ value outside every work tree passes with no git check', (t) => {
@@ -405,6 +419,17 @@ test('--set --agents leaves a symlinked AGENTS.md alone and prints the line', (t
   const res = run(home, ['home', r, '--set', '.plans', '--exclude', '--agents']);
   assert.equal(res.code, 0, res.out + res.err);
   assert.equal(readFileSync(join(r, 'CLAUDE.md'), 'utf8'), '# Rules\n');
+  assert.match(res.out, /symlink.*Plans: \.plans/);
+});
+
+test('--set --agents leaves a dangling AGENTS.md symlink alone and creates no target', (t) => {
+  const { base, home } = sandbox(t);
+  const r = repo(home, join(base, 'server'));
+  symlinkSync('CLAUDE.md', join(r, 'AGENTS.md'));
+  const res = run(home, ['home', r, '--set', '.plans', '--exclude', '--agents']);
+  assert.equal(res.code, 0, res.out + res.err);
+  assert.equal(existsSync(join(r, 'CLAUDE.md')), false);
+  assert.equal(lstatSync(join(r, 'AGENTS.md')).isSymbolicLink(), true);
   assert.match(res.out, /symlink.*Plans: \.plans/);
 });
 

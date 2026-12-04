@@ -34,7 +34,7 @@ const mapPath = () => join(homedir(), '.config', 'blueprint', 'homes.json');
 
 // "~" and "~/x" are under the home directory; anything else resolves against base.
 const expand = (value, base) =>
-  value === '~' || value.startsWith('~/') ? join(homedir(), value.slice(1)) : resolve(base ?? '', value);
+  value === '~' || value.startsWith('~/') ? resolve(homedir(), value.slice(2)) : resolve(base ?? '', value);
 
 // Path of p relative to base when p lies inside base, else null.
 function inside(base, p) {
@@ -228,7 +228,7 @@ function setHome(dir, value, { exclude, agents }) {
   if (agents) {
     const underHome = inside(homedir(), abs);
     const line = `Plans: ${inside(top, abs) ?? (underHome ? `~/${underHome}` : abs)}`;
-    if (existsSync(agentsFile) && lstatSync(agentsFile).isSymbolicLink()) {
+    if (lstatSync(agentsFile, { throwIfNoEntry: false })?.isSymbolicLink()) {
       out(`AGENTS.md is a symlink and was not edited; add this line yourself: ${line}`);
     } else {
       const before = existsSync(agentsFile) ? readFileSync(agentsFile) : null;
