@@ -1,0 +1,26 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test
+  hydra-skew:
+    # The latest hydra release's check-args.mjs must pass the golden launch.json.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          tag=$(git ls-remote --tags --sort=-v:refname https://github.com/nycom/hydra 'refs/tags/hydra-v*' | head -1 | sed 's#.*refs/tags/##')
+          git clone -q --depth 1 --branch "$tag" https://github.com/nycom/hydra /tmp/hydra
+          node /tmp/hydra/skills/run/check-args.mjs test/fixtures/golden/launch.json

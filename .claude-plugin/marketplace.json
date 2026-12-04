@@ -1,0 +1,8 @@
+{
+  "name": "blueprint",
+  "owner": { "name": "nycom", "url": "https://github.com/nycom" },
+  "metadata": { "description": "Blueprint: a reviewed, sealed planner for Claude Code." },
+  "plugins": [
+    { "name": "blueprint", "source": "./", "description": "Skill /blueprint:plan: a reviewed technical and design plan an executor can run without guessing.", "category": "skill" }
+  ]
+}

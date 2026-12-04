@@ -1,0 +1,8 @@
+{
+  "name": "blueprint",
+  "version": "0.1.0",
+  "description": "Turns a goal or an existing spec into a reviewed, sealed technical and design plan: recon at a pinned base commit, at most two cards of questions, disjoint workstreams, one independent review, and hydra args validated by hydra's own checker.",
+  "author": { "name": "nycom", "url": "https://github.com/nycom" },
+  "license": "MIT",
+  "keywords": ["claude-code", "skill", "planning", "multi-repo", "hydra"]
+}
