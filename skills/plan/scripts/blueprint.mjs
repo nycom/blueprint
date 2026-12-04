@@ -284,7 +284,7 @@ export const GRAMMAR = {
   fact: /^(F-\d{3,}) (\S+) (\S+):(\d+) \| (.*)$/,
   surface: /^### Surface: (\S.*)$/,
 };
-const PLACEHOLDERS = [/\bTBD\b/, /\bTODO\b/, /handle edge cases/i, /\blorem\b/i, /(?<!\w)<[^\s<>!=-][^<>\n]*>/];
+const PLACEHOLDERS = [/\bTBD\b/, /\bTODO\b/, /handle edge cases/i, /\blorem\b/i, /(?<!\w)<(?![^<>\n]*(?:\/>|\w=["']))[^\s<>!=-][^<>\n]*>/];
 const BAD_COPY = [/\blorem\b/i, /\bTBD\b/, /something went wrong/i, /\bSubmit\b(?!\s+\w)/];
 const STATES = ['ideal', 'empty', 'loading', 'error'];
 const RENDER_FIX = 'edit hydra-args.json or briefs/<id>.md, then re-render';
@@ -321,12 +321,21 @@ function loadPlan(dir) {
     }
   };
   const plan = text('plan.md');
+  const fm = frontmatter(plan);
+  if (!['hydra', 'standalone'].includes(fm.target)) throw new UsageError(`plan.md target is ${fm.target ?? 'unset'}; use hydra or standalone`);
   const args = json('hydra-args.json');
   const recon = json('recon.json');
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  if (args !== null && !(isObject(args) && Array.isArray(args.workstreams ?? []) && (args.workstreams ?? []).every(isObject))) {
+    throw new UsageError('hydra-args.json: expected an object whose workstreams is an array of objects');
+  }
+  if (recon !== null && !(isObject(recon) && isObject(recon.repos ?? {}) && Object.values(recon.repos ?? {}).every(isObject))) {
+    throw new UsageError('recon.json: expected an object whose repos maps each repo path to an object');
+  }
   const briefIds = listDir(join(dir, 'briefs')).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).sort();
   const repos = [...new Set([...Object.keys(recon?.repos ?? {}), ...(args?.workstreams ?? []).map((w) => w.repo)])];
   const prose = ['plan.md', ...briefIds.map((id) => `briefs/${id}.md`), 'decisions.md', 'ux.md'];
-  return { dir, text, plan, fm: frontmatter(plan), args, recon, briefIds, repos, prose };
+  return { dir, text, plan, fm, args, recon, briefIds, repos, prose };
 }
 
 function planArg(argv, name, options = {}) {
@@ -444,7 +453,7 @@ const CHECKS = {
       defined.add(id);
       const [repo, r] = Object.entries(p.recon.repos ?? {}).find(([, x]) => x.key === key) ?? [];
       if (!repo) return fails.push(`${id}: no repo with key ${key} in recon.json`);
-      const show = git(repo, 'show', `${r.baseSha}:${path}`);
+      const show = spawnSync('git', ['-C', repo, 'show', `${r.baseSha}:${path}`], { encoding: 'utf8', maxBuffer: 1 << 30 });
       if (show.status !== 0) return fails.push(`${id}: ${path} not found at ${r.baseSha} in ${repo}`);
       const actual = (show.stdout.split('\n')[n - 1] ?? '').trim();
       if (actual !== text.trim()) fails.push(`${id}: ${path}:${n} reads "${actual}" at baseSha`);
