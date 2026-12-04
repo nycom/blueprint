@@ -11,7 +11,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test
+      - run: node --test 'test/*.test.mjs'
+      - run: npm install -g @anthropic-ai/claude-code@2.1.330
+      - run: claude plugin validate .
   hydra-skew:
     # The latest hydra release's check-args.mjs must pass the golden launch.json.
     runs-on: ubuntu-latest
