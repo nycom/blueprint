@@ -1,0 +1,23 @@
+{
+  "host": "/repos/server",
+  "repos": {
+    "/repos/server": {
+      "key": "server",
+      "base": "main",
+      "baseSha": "1111111111111111111111111111111111111111",
+      "gate": "npm run lint && npm test",
+      "harness": null,
+      "surface": "none",
+      "worktree": "/tmp/blueprint-recon/2026-12-05-profile-field-server"
+    },
+    "/repos/web": {
+      "key": "web",
+      "base": "main",
+      "baseSha": "2222222222222222222222222222222222222222",
+      "gate": "npm run lint && npm test && npx playwright test",
+      "harness": "playwright.config.ts",
+      "surface": "web",
+      "worktree": "/tmp/blueprint-recon/2026-12-05-profile-field-web"
+    }
+  }
+}
