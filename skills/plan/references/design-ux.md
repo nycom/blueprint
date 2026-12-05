@@ -14,9 +14,7 @@ No `ux.md`. `plan.md`'s `## UI` section holds 3 to 5 bullets: the surface, the s
 Either way the planner owns only the slots of `templates/ux.md`; that is what builders would otherwise guess.
 
 ## The fallback
-Read the touched screens and components in the recon worktree first, and follow what is there.
-
-1. `Design system:` `inherit <name>` when recon found a design system or token source; `delta` when this change adds tokens to it; `new` only when nothing exists.
+1. `Design system:` `inherit <name>`, `delta` or `new`.
 2. `## States`: one `### Surface: <name>` per screen or component touched, with the lines `ideal`, `empty`, `loading` and `error`. Each is filled with the real copy the user will see, or reads `unreachable because <reason>`. Every `error` line ends `| recover: <action the user takes>`. No lorem, no TBD, no "Something went wrong", no bare "Submit".
 3. `## Content ranges`: `<surface>.<field>: min · typical · max · locales`, the locales from recon.
 4. `## Data bindings`, only when the UI shows backend values: each line cites an F-id or a contract id (`<- F-012 | Contract C1`).

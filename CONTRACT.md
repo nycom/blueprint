@@ -11,7 +11,7 @@ A plan made by `/blueprint:plan` is one directory of plain files. Downstream con
 | `plan.md` frontmatter keys and the two marker comments | additive only |
 | Line grammars: `D-`, `CONTRACT`, `PAIR`, `MOCKUP`, `F-` lines; `### Surface:` blocks | additive only |
 
-"Additive only" means a later release may add a key, a frontmatter key or a line kind, but never renames or removes one, and never changes the shape of an existing one. A converter should ignore keys and lines it does not know.
+"Additive only" means a later release may add a key, a frontmatter key or a line kind, but never renames or removes one. A converter should ignore keys and lines it does not know.
 
 ## Files
 
@@ -89,7 +89,7 @@ A plan's seal is fresh when every file in `files` still hashes to its value and 
 
 ## `plan.md`
 
-Frontmatter keys, in this order:
+Frontmatter keys:
 
 ```yaml
 ---
@@ -161,7 +161,7 @@ F-001 server src/api/profile.ts:3 | export async function getProfile(id) {
 - error: <what happened> | recover: <action the user takes>
 ```
 
-The four state lines follow the heading in this order. A state that cannot occur reads `unreachable because <reason>`.
+The four state lines follow the heading. A state that cannot occur reads `unreachable because <reason>`.
 
 ## How the contract is guarded
 

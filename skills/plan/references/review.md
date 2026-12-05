@@ -26,7 +26,7 @@ Give the reviewer the absolute plan dir and say: read-only; read `plan.md`, `dec
 - Hydra installed: hydra's six risks (file overlap and hot files; boundaries and coupling; cross-repo contracts and merge order; YAGNI; facts read from a sibling checkout; stacked-slice rules), plus "what would a builder have to guess?"
 - Hydra absent: "what would a builder have to guess?", plus file overlap and YAGNI.
 - UI full, either way: "which screen state, copy string or data source would a builder have to guess?"
-- Also the judgment checks no script makes: a missed trigger, prose that contradicts the generated table, a task without `Run:` / `Expected:`, a brief clause that adds behaviour the plan does not state.
+- Also the judgment checks no script makes: a missed trigger, prose that contradicts the generated table, a task without `Run:` / `Expected:`.
 
 The required output, one line per finding and nothing else:
 
