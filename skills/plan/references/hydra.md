@@ -3,7 +3,7 @@
 Read at P3 when the target is hydra, and again at P5 for the launch choices.
 
 ## Read from the installed hydra, never copied here
-Hydra's skill dir is the directory holding `check-args.mjs`, found in this order: the `--hydra <dir>` flag, a `hydra=` line in `~/.config/blueprint/config`, the highest hydra version in the plugin cache. Not found: the plan cannot be sealed; print "update hydra".
+Hydra's skill dir is found in this order: the `--hydra <dir>` flag, a `hydra=` line in `~/.config/blueprint/config`, the highest hydra version in the plugin cache. Hydra counts as installed when the hydra plugin is found this way. A hydra-targeted plan cannot be sealed when hydra with `check-args.mjs` is not installed: print "update hydra". A found hydra whose skill dir lacks `check-args.mjs` does not make the target standalone, and the reviewer stays `hydra:reviewer` on fable; only the seal refuses, with "update hydra".
 
 - Core arg names and defaults: the `| arg | default | meaning |` table in hydra's `SKILL.md`, found by that header row, never by line number.
 - Optional arg names and sizing: `references/args-and-sizing.md` in hydra's skill dir (the optional args, then "Size" and "Time estimate"). Fill the plan's `sizing:` frontmatter and the Read-me-first `Sizing:` line from it, labelled an estimate. Hydra absent: `sizing: n/a (hydra not installed)`.
@@ -73,8 +73,6 @@ Design handoff: <state lines, copy, data bindings, a11y lines, token delta, mock
 Conventions you cannot see: <from the repo's CLAUDE.md / AGENTS.md, inlined>
 Stop rule: <first brief only, heuristic work>
 ```
-
-Leave out the `Shared edits:`, `Contracts:` and `Stop rule:` lines when they do not apply. `Design handoff:` is the workstream's block from `ux.md` (UI full) or the plan's `## UI` bullets (UI S).
 
 ## Launch choices (approval card, hydra target)
 The second question of the approval card. Options, first recommended:

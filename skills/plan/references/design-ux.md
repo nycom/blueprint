@@ -28,7 +28,7 @@ Read the touched screens and components in the recon worktree first, and follow 
 `lint` checks the state lines (`ui-states`) and the verify lines (`ui-harness`).
 
 ## Mockups
-When the look is new, or the look is the user's call, at any UI size: the recommended first option is 2 to 4 key-screen mockups through impeccable or frontend-design, shown in the Browser pane or a private artifact and sent with SendUserFile. Picking one is card 3. When an existing DESIGN.md already settles the look, mockups are offered but not recommended. With neither skill installed, no mockup is made.
+When the look is new, or the look is the user's call, at any UI size: the recommended first option is 2 to 4 key-screen mockups through impeccable or frontend-design, shown in the Browser pane or a private artifact and sent with SendUserFile. Picking one is card 3. When an existing DESIGN.md already settles the look, mockups are offered but not recommended.
 
 The chosen mockup is recorded in `decisions.md`, so the seal covers it:
 
