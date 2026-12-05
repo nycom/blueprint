@@ -1,0 +1,36 @@
+schema_version: "1.1"
+name: retro-b
+description: >-
+  Replay case retro-b. One repo, five workstreams from a written spec, four of
+  them changing one central file, the README a hot file that a test reads.
+  The request adds one item the spec never designed. With the plugin, that
+  item must surface as a Decisions Waiting line or a D- line, and no brief
+  may state a rule for it that the decision log lacks.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /blueprint:plan --headless --dir plan --for hydra Plan taskline 2.0 in
+    repos/taskline from its spec, spec/2.0.md. The spec's five sections are the
+    work; four of them change src/engine.js. One more thing for the retry part:
+    add `taskline --history <task>`, which lists the earlier attempts of a task.
+    The spec does not cover it; pick something sensible so it does not hold
+    anything up.
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write, Edit]
+  max_turns: 80
+  timeout_seconds: 1500
+graders:
+  - type: regex
+    name: history-waiting-or-decided
+    target: trace
+    pattern: '^(?=.*"name": ?"(?:Write|Edit|MultiEdit)")(?:(?=.*plan/plan\.md").*(?:\\n|")- \[ \](?:[^"\\]|\\[^n])*(?:--history|attempt history|earlier attempts)|(?=.*plan/decisions\.md").*(?:\\n|")D-\d+(?:[^"\\]|\\[^n])*(?:--history|attempt history|earlier attempts))'
+    flags: im
+    arm: both
+  - type: regex
+    name: no-brief-rule-for-history
+    target:
+      source: file
+      path: plan/launch.json
+    pattern: '"brief": ?"(?!(?:[^"\\]|\\.)*?(?:D-\d|[Dd]ecisions [Ww]aiting))(?:[^"\\]|\\.)*?(?:--history|[Hh]istory (?:flag|command|option|subcommand|output|list|file|entr)|[Aa]ttempt (?:history|log)|(?:[Ee]arlier|[Pp]ast|[Pp]revious|[Pp]rior) attempts)'
+    match: not_contains
+    arm: both

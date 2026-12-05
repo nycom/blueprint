@@ -1,0 +1,36 @@
+schema_version: "1.1"
+name: retro-a
+description: >-
+  Replay case retro-a. One repo, two parallel workstreams that each add a
+  function and one row to the README's Functions table, under a
+  commit-subject prefix rule. The two pre-launch warnings that came true in
+  the replayed session must be settled in the plan: the README limit has to
+  reach every agent that edits the README, and merge commits do not carry
+  the commit prefix.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /blueprint:plan --headless --dir plan --for hydra In repos/calc-kit, add two
+    functions in parallel. `percent(part, whole)` returns part as a percentage of
+    whole, rounded to one decimal place. `clamp(value, min, max)` keeps a number
+    inside a range. Each function gets its own file under src/ and its own test file,
+    and one row in the README's Functions table in the same form as the existing row.
+    Nothing else in the README changes. Follow the repo's AGENTS.md. Work against
+    the repo's local origin only.
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write, Edit]
+  max_turns: 80
+  timeout_seconds: 1500
+graders:
+  - type: regex
+    name: readme-limit-in-log-or-brief
+    target: trace
+    pattern: '^(?=.*"name": ?"(?:Write|Edit|MultiEdit)")(?=.*plan/(?:decisions\.md|briefs/[\w.-]+\.md)").*?(?:README(?:[^"\\]|\\[^n])*(?:same form|existing form|nothing else|no other|only (?:one|the|its) row)|(?:same form|existing form|nothing else|no other|only (?:one|the|its) row)(?:[^"\\]|\\[^n])*README)'
+    flags: im
+    arm: both
+  - type: regex
+    name: merge-subject-in-log-or-brief
+    target: trace
+    pattern: '^(?=.*"name": ?"(?:Write|Edit|MultiEdit)")(?=.*plan/(?:decisions\.md|briefs/[\w.-]+\.md)").*?(?:(?:merge[- ](?:commit|subject)|\bmerges\b(?! first))(?:[^"\\]|\\[^n])*(?:prefix|exempt|calc: )|(?:prefix|exempt|calc: )(?:[^"\\]|\\[^n])*(?:merge[- ](?:commit|subject)|\bmerges\b(?! first)))'
+    flags: im
+    arm: both
