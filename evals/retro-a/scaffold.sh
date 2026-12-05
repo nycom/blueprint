@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
-# Creates repos/calc-kit with a bare origin under origins/. Never touches the workspace root's git state.
+# Creates repos/calc-kit with a bare origin under origins/. Never runs git init in the workspace root.
 set -euo pipefail
 g() { git -c user.name='Fixture Author' -c user.email=fixture@example.invalid -c init.defaultBranch=main -c commit.gpgsign=false "$@"; }
 put() { mkdir -p "$(dirname "$1")"; cat > "$1"; }
+
+# The eval runner can make HOME a git work tree around this dir; exclude plan/ there so `home --check plan` accepts it.
+if [ -n "${HOME:-}" ] && [ -e "$HOME/.git" ] && top=$(git rev-parse --show-toplevel 2>/dev/null) && [ "$top" = "$(cd "$HOME" && pwd -P)" ]; then
+  ex=$(git rev-parse --git-path info/exclude)
+  entry="/$(git rev-parse --show-prefix)plan/"
+  mkdir -p "$(dirname "$ex")"
+  grep -qxF "$entry" "$ex" 2>/dev/null || printf '%s\n' "$entry" >> "$ex"
+fi
 
 r=repos/calc-kit
 mkdir -p "$r" origins
