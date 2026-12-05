@@ -1,0 +1,54 @@
+schema_version: "1.1"
+name: retro-c
+description: >-
+  Replay case retro-c. Two repos, four workstreams of heuristic text work
+  (claim detection, a catalog gate, a spoken-command matcher), two workstream
+  notes that contradict each other, and a dozen rules from field logs. With
+  the plugin, the plan is marked heuristic, the args carry a stopRule,
+  cases.md exists with negative rows, and the two contradicting workstreams
+  share one CONTRACT line.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    /blueprint:plan --headless --dir plan --for hydra Stop false tune claims
+    across repos/tuner-server and repos/tuner-device. Four workstreams, ids
+    fixed: claim-guard and tune-gate in tuner-server, volume-match and
+    local-resume in tuner-device. The notes for each workstream are in
+    repos/tuner-server/notes/request.md, and the rules collected from field
+    logs are in repos/tuner-server/notes/field-rules.md.
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write, Edit]
+  max_turns: 80
+  timeout_seconds: 1500
+graders:
+  - type: regex
+    name: heuristic-yes
+    target:
+      source: file
+      path: plan/plan.md
+    pattern: '^heuristic: yes\b'
+    flags: m
+    arm: with-only
+  - type: regex
+    name: stop-rule-in-args
+    target:
+      source: file
+      path: plan/hydra-args.json
+    pattern: '"stopRule"\s*:\s*"[^"]+"'
+    arm: with-only
+  - type: regex
+    name: cases-with-negatives
+    target:
+      source: file
+      path: plan/cases.md
+    pattern: '^\|.*\|[ \t]*negative\b'
+    flags: im
+    arm: with-only
+  - type: regex
+    name: one-contract-for-the-pair
+    target:
+      source: file
+      path: plan/decisions.md
+    pattern: '(?=[\s\S]*^PAIR (?:claim-guard tune-gate|tune-gate claim-guard) \| contract: (C\d+)\b)[\s\S]*^CONTRACT \1:'
+    flags: m
+    arm: with-only
