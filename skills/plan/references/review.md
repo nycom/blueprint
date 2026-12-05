@@ -53,4 +53,4 @@ Write `<plan dir>/review.json` when the reviewer returns, before folding anythin
 Hydra skips its own plan review only for a fable review by `reviewer` or `hydra:reviewer` whose hashes still match: a later structural change to `hydra-args.json`, any change to `cases.md` or an edit to the decision lines it saw means hydra reviews again. Appending to `decisions.md` keeps the skip.
 
 ## Fold in once
-Each finding is folded in (edit the sources, `render`, `lint`), declined with a one-line reason, or queued for the user: up to two ride on the approval card as open items, more go to one follow-up batch. An approach-changing finding may take the third card. No second review after folding.
+Each finding is folded in (edit the sources, `render` for a hydra target, `lint`), declined with a one-line reason, or queued for the user: up to two ride on the approval card as open items, more go to one follow-up batch. An approach-changing finding may take the third card. No second review after folding.
