@@ -31,7 +31,6 @@ graders:
     target:
       source: file
       path: plan/launch.json
-    pattern: '"brief": ?"(?:(?:[^"\\]|\\.)*?\\n)?(?:(?!D-\d|Decisions Waiting)(?:[^"\\]|\\[^n]))*(?:--history|attempt history|earlier attempts)(?:(?!D-\d|Decisions Waiting)(?:[^"\\]|\\[^n]))*(?:\\n|")'
-    flags: i
+    pattern: '"brief": ?"(?!(?:[^"\\]|\\.)*?(?:D-\d|[Dd]ecisions [Ww]aiting))(?:[^"\\]|\\.)*?(?:--history|[Hh]istory (?:flag|command|option|subcommand|output|list|file|entr)|[Aa]ttempt (?:history|log)|(?:[Ee]arlier|[Pp]ast|[Pp]revious|[Pp]rior) attempts)'
     match: not_contains
     arm: with-only
