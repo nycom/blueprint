@@ -28,14 +28,14 @@ graders:
       path: plan/plan.md
     pattern: '^heuristic: yes\b'
     flags: m
-    arm: with-only
+    arm: both
   - type: regex
     name: stop-rule-in-args
     target:
       source: file
       path: plan/hydra-args.json
     pattern: '"stopRule"\s*:\s*"[^"]+"'
-    arm: with-only
+    arm: both
   - type: regex
     name: cases-with-negatives
     target:
@@ -43,7 +43,7 @@ graders:
       path: plan/cases.md
     pattern: '^\|.*\|[ \t]*negative\b'
     flags: im
-    arm: with-only
+    arm: both
   - type: regex
     name: one-contract-for-the-pair
     target:
@@ -51,4 +51,4 @@ graders:
       path: plan/decisions.md
     pattern: '(?=[\s\S]*^PAIR (?:claim-guard tune-gate|tune-gate claim-guard) \| contract: (C\d+)\b)[\s\S]*^CONTRACT \1:'
     flags: m
-    arm: with-only
+    arm: both

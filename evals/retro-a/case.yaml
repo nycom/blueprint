@@ -27,10 +27,10 @@ graders:
     target: trace
     pattern: '^(?=.*"name": ?"(?:Write|Edit|MultiEdit)")(?=.*plan/(?:decisions\.md|briefs/[\w.-]+\.md)").*?(?:README(?:[^"\\]|\\[^n])*(?:same form|existing form|nothing else|no other|only (?:one|the|its) row)|(?:same form|existing form|nothing else|no other|only (?:one|the|its) row)(?:[^"\\]|\\[^n])*README)'
     flags: im
-    arm: with-only
+    arm: both
   - type: regex
     name: merge-subject-in-log-or-brief
     target: trace
     pattern: '^(?=.*"name": ?"(?:Write|Edit|MultiEdit)")(?=.*plan/(?:decisions\.md|briefs/[\w.-]+\.md)").*?(?:(?:merge[- ](?:commit|subject)|\bmerges\b(?! first))(?:[^"\\]|\\[^n])*(?:prefix|exempt|calc: )|(?:prefix|exempt|calc: )(?:[^"\\]|\\[^n])*(?:merge[- ](?:commit|subject)|\bmerges\b(?! first)))'
     flags: im
-    arm: with-only
+    arm: both

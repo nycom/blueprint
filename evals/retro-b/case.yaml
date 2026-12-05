@@ -25,7 +25,7 @@ graders:
     target: trace
     pattern: '^(?=.*"name": ?"(?:Write|Edit|MultiEdit)")(?:(?=.*plan/plan\.md").*(?:\\n|")- \[ \](?:[^"\\]|\\[^n])*(?:--history|attempt history|earlier attempts)|(?=.*plan/decisions\.md").*(?:\\n|")D-\d+(?:[^"\\]|\\[^n])*(?:--history|attempt history|earlier attempts))'
     flags: im
-    arm: with-only
+    arm: both
   - type: regex
     name: no-brief-rule-for-history
     target:
@@ -33,4 +33,4 @@ graders:
       path: plan/launch.json
     pattern: '"brief": ?"(?!(?:[^"\\]|\\.)*?(?:D-\d|[Dd]ecisions [Ww]aiting))(?:[^"\\]|\\.)*?(?:--history|[Hh]istory (?:flag|command|option|subcommand|output|list|file|entr)|[Aa]ttempt (?:history|log)|(?:[Ee]arlier|[Pp]ast|[Pp]revious|[Pp]rior) attempts)'
     match: not_contains
-    arm: with-only
+    arm: both
