@@ -210,6 +210,16 @@ test('lint: a required check that cannot run is not-run and exits 1', (t) => {
   assert.match(r.out, /^fresh not-run  no recon\.json$/m);
 });
 
+test('lint: fresh fails a recon.json without a repos map when facts.md has F- lines', (t) => {
+  const c = buildClean(t);
+  const r = run(c.home, ['lint', c.dir]);
+  writeFileSync(join(c.dir, 'recon.json'), JSON.stringify({ host: c.repos.server.dir, base: 'main', baseSha: c.repos.server.sha }));
+  const flat = run(c.home, ['lint', c.dir]);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(flat.code, 1, flat.out);
+  assert.match(flat.out, /^fresh fail  .*recon\.json has no repos.*"<absolute repo path>": \{ key, base, baseSha/m);
+});
+
 test('lint: a failed fetch fails fresh with "not fresh"', (t) => {
   const c = buildClean(t);
   rmSync(c.repos.web.origin, { recursive: true });
@@ -313,6 +323,60 @@ test('lint: placeholders leaves markup with attributes or a self-closing tag alo
   const plan = join(c.dir, 'plan.md');
   writeFileSync(plan, readFileSync(plan, 'utf8').replace('## Decisions Waiting\n- none', '## Decisions Waiting\n- none\nThe form is `<ProfileForm />` with `<input type="text">`.'));
   assert.match(run(c.home, ['lint', c.dir]).out, /^placeholders pass$/m);
+});
+
+test('lint: placeholders leaves a literal <arg> inside a code span alone, not a code span that is one slot', (t) => {
+  const c = buildClean(t);
+  const plan = join(c.dir, 'plan.md');
+  const values = 'Run `taskline --history <task>`; the progress line is `[<i>/<total>] <name>`.';
+  writeFileSync(plan, readFileSync(plan, 'utf8').replace('## Decisions Waiting\n- none', `## Decisions Waiting\n- none\n${values}`));
+  assert.match(run(c.home, ['lint', c.dir]).out, /^placeholders pass$/m);
+  writeFileSync(plan, readFileSync(plan, 'utf8').replace(values, `${values} Gate: \`<full gate>\`.`));
+  assert.match(run(c.home, ['lint', c.dir]).out, /^placeholders fail  plan\.md:\d+ <full gate>$/m);
+});
+
+test('lint: a stand-alone plan over two repos finds the PAIR contract id in plan.md', (t) => {
+  const c = buildClean(t);
+  const plan = join(c.dir, 'plan.md');
+  for (const f of ['briefs', 'hydra-args.json', 'launch.json']) rmSync(join(c.dir, f), { recursive: true });
+  writeFileSync(plan, readFileSync(plan, 'utf8').replace('\ntarget: hydra\n', '\ntarget: standalone\n'));
+  const r = run(c.home, ['lint', c.dir]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /^contract pass$/m);
+  writeFileSync(plan, readFileSync(plan, 'utf8').replaceAll('Contract C1', 'the contract'));
+  assert.match(run(c.home, ['lint', c.dir]).out, /^contract fail  plan\.md lacks "Contract C1"/m);
+});
+
+test('lint, seal and render: a ui other than none, S or full is an input error; a trailing # comment is dropped', (t) => {
+  const c = buildClean(t);
+  const plan = join(c.dir, 'plan.md');
+  const text = readFileSync(plan, 'utf8');
+  writeFileSync(plan, text.replace('\ntarget: hydra\n', '\ntarget: hydra            # hydra | standalone\n').replace('\nui: full\n', '\nui: full                 # none | S | full\n'));
+  const commented = run(c.home, ['lint', c.dir]);
+  assert.equal(commented.code, 0, commented.out);
+  assert.match(commented.out, /^ui-states pass$/m);
+  writeFileSync(plan, text.replace('\nui: full\n', '\nui: Full\n'));
+  for (const cmd of ['lint', 'seal', 'render']) {
+    const r = run(c.home, [cmd, c.dir]);
+    assert.equal(r.code, 2, `${cmd}: ${r.out}${r.err}`);
+    assert.match(r.err, /^usage: plan\.md ui is Full/);
+  }
+});
+
+test('lint, seal and render: a hydra-args.json workstream whose files or after is not an array is an input error', (t) => {
+  const c = buildClean(t);
+  const file = join(c.dir, 'hydra-args.json');
+  const before = readFileSync(file, 'utf8');
+  for (const [k, v] of [['files', 'src/profile/'], ['after', 'srv-field']]) {
+    const args = JSON.parse(before);
+    args.workstreams[1][k] = v;
+    writeFileSync(file, JSON.stringify(args, null, 2) + '\n');
+    for (const cmd of ['lint', 'seal', 'render']) {
+      const r = run(c.home, [cmd, c.dir]);
+      assert.equal(r.code, 2, `${k} ${cmd}: ${r.out}${r.err}`);
+      assert.match(r.err, /^usage: hydra-args\.json: /);
+    }
+  }
 });
 
 test('lint, seal and render: a target other than hydra or standalone is an input error', (t) => {
@@ -567,6 +631,17 @@ test('list: a sealed plan is stale once the local origin/<base> moved from the s
   assert.equal(run(home, ['list']).out, `sealed  2026-12-05  -  ${dir}\n`);
   git(home, repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
   assert.equal(run(home, ['list']).out, `stale  2026-12-05  -  ${dir}\n`);
+});
+
+test('list: a seal.json of the wrong shape or naming a directory is stale, and list still prints every plan', (t) => {
+  const { home, repo, mk } = listRepo(t);
+  const a = mk('2026-12-01-null', { 'seal.json': null });
+  const b = mk('2026-12-02-dir', { 'seal.json': { files: { briefs: 'x' } } });
+  mkdirSync(join(b, 'briefs'));
+  const c = mk('2026-12-03-repo', { 'seal.json': { files: {}, repos: { [repo]: null } } });
+  const r = run(home, ['list']);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(r.out, [`stale  2026-12-03  -  ${c}`, `stale  2026-12-02  -  ${b}`, `stale  2026-12-01  -  ${a}`].map((l) => l + '\n').join(''));
 });
 
 test('list: a plan that lists the current repo as a member, hosted elsewhere, comes first', (t) => {

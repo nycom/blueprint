@@ -31,7 +31,7 @@ For every plan over two or more repos. `lint`'s `contract` check holds the prese
   ```
 - A `no` needs its expand-then-contract line: `Expand-then-contract C2: <the step that makes it safe>`.
 - One merge-order line: `Merge order: 1) <contract owner PR> 2) re-vendor and digest refresh in <consumers> 3) <consumer PRs>`.
-- Both briefs of a pair cite the contract by id on their `Contracts:` line (`Contract C1`), with what the sibling expects and which merges first.
+- Both briefs of a pair cite the contract by id on their `Contracts:` line (`Contract C1`), with what the sibling expects and which merges first. A stand-alone plan has no briefs: its tasks in `plan.md` cite it.
 - `plan.md`'s pair table has one row per pair that shares a file, a hot file or a contract. It is input to hydra's brief review, not a replacement for it.
 
 ## One-way doors

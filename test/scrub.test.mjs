@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, lstatSync, readlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,7 +45,7 @@ const GENERIC = [
   ['key-google', (l) => l.includes('AIza')],
   ['key-jwt', (l) => l.includes('eyJ')],
   ['key-pem', (l) => l.includes('-----BEGIN')],
-  ['hebrew', (l) => /[֐-׿]/.test(l)],
+  ['hebrew', (l) => /[\u0590-\u05FF]/.test(l)],
 ];
 
 // (file, pattern id or private term, reason). A match is ignored only for that exact file and id.
@@ -72,7 +72,7 @@ function* units() {
     yield { file, line: 0, text: file };
     let buf;
     try {
-      buf = readFileSync(join(root, file));
+      buf = lstatSync(join(root, file)).isSymbolicLink() ? Buffer.from(readlinkSync(join(root, file))) : readFileSync(join(root, file));
     } catch (e) {
       if (e.code === 'ENOENT') continue;
       throw e;

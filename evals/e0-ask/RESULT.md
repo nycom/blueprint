@@ -16,6 +16,6 @@ The `regex` grader over the trace matched the bare word:
 
     ✓ ask-tool-in-trace (weight 1): matched AskUserQuestion
 
-That match is not evidence of a call: the trace also carries the prompt text, which names the tool, and the structured `tool_used` check counted zero calls. The runner also printed `not granted (missing --allow-tools grant, or a malformed entry): Bash, Write, Edit`; the question tool itself was not listed as ungranted. The run ended after one turn with no tool call recorded.
+That match is not evidence of a call: the structured `tool_used` check counted zero calls. The trace was not kept (the run had no `--keep-temp`), so the matched line cannot be quoted; the prompt text, which names the tool, is the likely source of the match, not a confirmed one. The runner also printed `not granted (missing --allow-tools grant, or a malformed entry): Bash, Write, Edit`; the question tool itself was not listed as ungranted. The run ended after one turn with no tool call recorded.
 
 Conclusion: no question case is ever written. In an eval run the question tool was never recorded as called, so a grader cannot rely on it appearing in the trace.

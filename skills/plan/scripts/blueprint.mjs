@@ -42,7 +42,7 @@ const mapPath = () => join(homedir(), '.config', 'blueprint', 'homes.json');
 
 // "~" and "~/x" are under the home directory; anything else resolves against base.
 const expand = (value, base) =>
-  value === '~' || value.startsWith('~/') ? resolve(homedir(), value.slice(2)) : resolve(base ?? '', value);
+  value === '~' || value.startsWith('~/') ? resolve(join(homedir(), value.slice(1))) : resolve(base ?? '', value);
 
 // Path of p relative to base when p lies inside base, else null.
 function inside(base, p) {
@@ -94,9 +94,9 @@ const excludeFile = (top) => resolve(top, git(top, 'rev-parse', '--git-path', 'i
 // Rule 1: no .claude segment. Rule 2: inside a work tree, the home must be ignored there.
 // Rule 3 (planDir given): nothing under planDir is tracked or visible as untracked.
 export function commitGuard(absPath, { planDir } = {}) {
-  const bad = claudeReason(absPath);
-  if (bad) return { ok: false, reason: bad, topLevel: null };
   const { real, top } = containingWorkTree(absPath);
+  const bad = claudeReason(absPath) ?? claudeReason(real);
+  if (bad) return { ok: false, reason: bad, topLevel: null };
   if (!top) return { ok: true, reason: null, topLevel: null };
   const r = git(top, 'check-ignore', '-q', join(real, 'probe'));
   if (r.status === 1) return { ok: false, reason: `plan home ${absPath} is inside ${top} and git would commit it`, topLevel: top };
@@ -284,7 +284,10 @@ export const GRAMMAR = {
   fact: /^(F-\d{3,}) (\S+) (\S+):(\d+) \| (.*)$/,
   surface: /^### Surface: (\S.*)$/,
 };
-const PLACEHOLDERS = [/\bTBD\b/, /\bTODO\b/, /handle edge cases/i, /\blorem\b/i, /(?<!\w)<(?![^<>\n]*(?:\/>|\w=["']))[^\s<>!=-][^<>\n]*>/];
+const SLOT = /(?<!\w)<(?![^<>\n]*(?:\/>|\w=["']))[^\s<>!=-][^<>\n]*>/;
+const PLACEHOLDERS = [/\bTBD\b/, /\bTODO\b/, /handle edge cases/i, /\blorem\b/i, SLOT];
+// A code span holds a literal value, so its `<...>` is no slot, unless the whole span is one slot such as `<cmd>`.
+const outsideCode = (l) => l.replace(/`[^`\n]+`/g, (span) => (/^`<[^<>]+>`$/.test(span) ? span : ''));
 const BAD_COPY = [/\blorem\b/i, /\bTBD\b/, /something went wrong/i, /\bSubmit\b(?!\s+\w)/];
 const STATES = ['ideal', 'empty', 'loading', 'error'];
 const RENDER_FIX = 'edit hydra-args.json or briefs/<id>.md, then re-render';
@@ -323,11 +326,13 @@ function loadPlan(dir) {
   const plan = text('plan.md');
   const fm = frontmatter(plan);
   if (!['hydra', 'standalone'].includes(fm.target)) throw new UsageError(`plan.md target is ${fm.target ?? 'unset'}; use hydra or standalone`);
+  if (fm.ui !== undefined && !['none', 'S', 'full'].includes(fm.ui)) throw new UsageError(`plan.md ui is ${fm.ui}; use none, S or full`);
   const args = json('hydra-args.json');
   const recon = json('recon.json');
   const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-  if (args !== null && !(isObject(args) && Array.isArray(args.workstreams ?? []) && (args.workstreams ?? []).every(isObject))) {
-    throw new UsageError('hydra-args.json: expected an object whose workstreams is an array of objects');
+  const listsOrUnset = (w) => ['files', 'after'].every((k) => w[k] === undefined || Array.isArray(w[k]));
+  if (args !== null && !(isObject(args) && Array.isArray(args.workstreams ?? []) && (args.workstreams ?? []).every((w) => isObject(w) && listsOrUnset(w)))) {
+    throw new UsageError('hydra-args.json: expected an object whose workstreams is an array of objects, each files and after an array');
   }
   if (recon !== null && !(isObject(recon) && isObject(recon.repos ?? {}) && Object.values(recon.repos ?? {}).every(isObject))) {
     throw new UsageError('recon.json: expected an object whose repos maps each repo path to an object');
@@ -412,7 +417,7 @@ const CHECKS = {
       const at = f === 'plan.md' && regionOf(t);
       if (at) t = t.slice(0, at.from) + t.slice(at.from, at.to).replace(/[^\n]/g, '') + t.slice(at.to);
       lines(t).forEach((l, i) => {
-        const found = PLACEHOLDERS.map((re) => re.exec(l)?.[0]).filter(Boolean);
+        const found = PLACEHOLDERS.map((re) => re.exec(re === SLOT ? outsideCode(l) : l)?.[0]).filter(Boolean);
         const grammar = f === 'decisions.md' && (/^D-\d/.test(l) ? GRAMMAR.decision : l.startsWith('MOCKUP') ? GRAMMAR.mockup : null);
         if (found.length) hits.push(`${f}:${i + 1} ${found.join(', ')}`);
         else if (grammar && !grammar.test(l)) hits.push(`${f}:${i + 1} ${l.split(' ')[0]} line does not match its grammar`);
@@ -435,6 +440,9 @@ const CHECKS = {
   },
   fresh(p) {
     if (!p.recon) return 'no recon.json';
+    if (!Object.keys(p.recon.repos ?? {}).length && /^F-/m.test(p.text('facts.md') ?? '')) {
+      return ['facts.md has F- lines but recon.json has no repos; write repos: { "<absolute repo path>": { key, base, baseSha, ... } }'];
+    }
     return Object.entries(p.recon.repos ?? {}).flatMap(([repo, r]) => {
       if (git(repo, 'fetch', '-q', 'origin').status !== 0) return [`${repo}: git fetch failed, not fresh`];
       const now = originSha(repo, r.base);
@@ -492,8 +500,8 @@ const CHECKS = {
       const m = GRAMMAR.pair.exec(l) ?? /^PAIR (\S+) (\S+) \| contract: (C\d+)/.exec(l);
       if (!m) return fails.push(`decisions.md:${i + 1} PAIR line names no "contract: C<n>"`);
       const [, a, b, c, safe] = m;
-      for (const id of [a, b]) {
-        if (!new RegExp(`\\bContract ${c}\\b`).test(p.text(`briefs/${id}.md`) ?? '')) fails.push(`briefs/${id}.md lacks "Contract ${c}"`);
+      for (const f of new Set(p.fm.target === 'hydra' ? [`briefs/${a}.md`, `briefs/${b}.md`] : ['plan.md'])) {
+        if (!new RegExp(`\\bContract ${c}\\b`).test(p.text(f) ?? '')) fails.push(`${f} lacks "Contract ${c}"`);
       }
       if (!safe) fails.push(`decisions.md:${i + 1} PAIR ${a} ${b} lacks "safe if only the first repo lands: yes|no, because <reason>"`);
       else if (safe === 'no' && !log.some((x) => x.startsWith(`Expand-then-contract ${c}:`))) {
@@ -648,18 +656,17 @@ function cmdSeal(argv) {
 function planStatus(dir) {
   if (existsSync(join(dir, 'handed'))) return 'handed';
   if (!existsSync(join(dir, 'seal.json'))) return 'draft';
-  let seal;
   try {
-    seal = JSON.parse(readFileSync(join(dir, 'seal.json'), 'utf8'));
+    const seal = JSON.parse(readFileSync(join(dir, 'seal.json'), 'utf8'));
+    for (const [f, hash] of Object.entries(seal.files ?? {})) {
+      if (!existsSync(join(dir, f)) || sha256(readFileSync(join(dir, f))) !== hash) return 'stale';
+    }
+    for (const [repo, r] of Object.entries(seal.repos ?? {})) {
+      const now = existsSync(repo) && originSha(repo, r.base);
+      if (now && now !== r.baseSha) return 'stale';
+    }
   } catch {
     return 'stale';
-  }
-  for (const [f, hash] of Object.entries(seal.files ?? {})) {
-    if (!existsSync(join(dir, f)) || sha256(readFileSync(join(dir, f))) !== hash) return 'stale';
-  }
-  for (const [repo, r] of Object.entries(seal.repos ?? {})) {
-    const now = existsSync(repo) && originSha(repo, r.base);
-    if (now && now !== r.baseSha) return 'stale';
   }
   return 'sealed';
 }

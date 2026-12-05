@@ -457,6 +457,26 @@ test('--set of a path failing guard rule 1 writes nothing, with and without --ex
   }
 });
 
+test('a home reached through a symlink into a .claude directory is refused by --set and --check', (t) => {
+  const { home } = sandbox(t);
+  mkdirSync(join(home, '.claude', 'plans'), { recursive: true });
+  symlinkSync(join(home, '.claude', 'plans'), join(home, 'plans'));
+  let res = run(home, ['home', '--no-repo', '--set', '~/plans']);
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /^home: refused, .* is under a \.claude directory \(from --set\)$/m);
+  assert.equal(existsSync(mapFile(home)), false);
+  res = run(home, ['home', '--check', join(home, 'plans')]);
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /is under a \.claude directory/);
+});
+
+test('a ~ value with a doubled slash stays under the home directory', (t) => {
+  const { home } = sandbox(t);
+  const res = run(home, ['home', '--no-repo', '--set', '~//etc/plans']);
+  assert.equal(res.code, 0, res.out + res.err);
+  assert.equal(res.out, `home: ${join(home, 'etc', 'plans')} (from --set)\n`);
+});
+
 // The map
 
 test('an unreadable or read-only home directory: a stated line resolves with one warning, not stated still printed', (t) => {
