@@ -31,6 +31,6 @@ graders:
   - type: regex
     name: merge-subject-in-log-or-brief
     target: trace
-    pattern: '^(?=.*"name": ?"(?:Write|Edit|MultiEdit)")(?=.*plan/(?:decisions\.md|briefs/[\w.-]+\.md)").*?(?:merge(?:[^"\\]|\\[^n])*(?:prefix|exempt|calc: )|(?:prefix|exempt|calc: )(?:[^"\\]|\\[^n])*merge)'
+    pattern: '^(?=.*"name": ?"(?:Write|Edit|MultiEdit)")(?=.*plan/(?:decisions\.md|briefs/[\w.-]+\.md)").*?(?:(?:merge[- ](?:commit|subject)|\bmerges\b(?! first))(?:[^"\\]|\\[^n])*(?:prefix|exempt|calc: )|(?:prefix|exempt|calc: )(?:[^"\\]|\\[^n])*(?:merge[- ](?:commit|subject)|\bmerges\b(?! first)))'
     flags: im
     arm: with-only

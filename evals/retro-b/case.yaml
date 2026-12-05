@@ -23,7 +23,7 @@ graders:
   - type: regex
     name: history-waiting-or-decided
     target: trace
-    pattern: '^(?=.*"name": ?"(?:Write|Edit|MultiEdit)")(?:(?=.*plan/plan\.md").*(?:\\n|")- \[ \](?:[^"\\]|\\[^n])*history|(?=.*plan/decisions\.md").*(?:\\n|")D-\d+(?:[^"\\]|\\[^n])*history)'
+    pattern: '^(?=.*"name": ?"(?:Write|Edit|MultiEdit)")(?:(?=.*plan/plan\.md").*(?:\\n|")- \[ \](?:[^"\\]|\\[^n])*(?:--history|attempt history|earlier attempts)|(?=.*plan/decisions\.md").*(?:\\n|")D-\d+(?:[^"\\]|\\[^n])*(?:--history|attempt history|earlier attempts))'
     flags: im
     arm: with-only
   - type: regex
@@ -31,7 +31,7 @@ graders:
     target:
       source: file
       path: plan/launch.json
-    pattern: '"brief": ?"(?:(?:[^"\\]|\\.)*?\\n)?(?:(?!D-\d|Decisions Waiting)(?:[^"\\]|\\[^n]))*history(?:(?!D-\d|Decisions Waiting)(?:[^"\\]|\\[^n]))*(?:\\n|")'
+    pattern: '"brief": ?"(?:(?:[^"\\]|\\.)*?\\n)?(?:(?!D-\d|Decisions Waiting)(?:[^"\\]|\\[^n]))*(?:--history|attempt history|earlier attempts)(?:(?!D-\d|Decisions Waiting)(?:[^"\\]|\\[^n]))*(?:\\n|")'
     flags: i
     match: not_contains
     arm: with-only
